@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>이슈톡 배틀 — IssueTalk Battle UI</title>
+  
+  <!-- 폰트 로드: Plus Jakarta Sans + Pretendard -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,600;0,700;0,800;1,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+
+  <style>
+    :root {
+      --bg-paper: #FCF7E9;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F3EBD6;
+      --crimson: #D72638;
+      --crimson-dark: #A81625;
+      --gold: #FFD166;
+      --gold-dark: #D4A329;
+      --ink: #181E24;
+      --ink-muted: #5C6570;
+      --border-ink: #181E24;
+      --border-light: #E2D9C3;
+      --shadow-hard: 3px 3px 0px var(--border-ink);
+      --shadow-hard-sm: 2px 2px 0px var(--border-ink);
+      --shadow-hard-lg: 4px 5px 0px var(--border-ink);
+      --pro-color: #1A73E8;
+      --con-color: #D72638;
+      --radius: 12px;
+      --font-editorial: 'Plus Jakarta Sans', sans-serif;
+      --font-body: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: var(--bg-paper);
+      color: var(--ink);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    /* Full Viewport Homepage Layout */
+    .app-viewport {
+      width: 100%;
+      min-height: 100vh;
+      background: var(--bg-paper);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Top Sticky App Header */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      width: 100%;
+      background: var(--bg-paper);
+      border-bottom: 2.5px solid var(--border-ink);
+      padding: 0 20px;
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      height: 68px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+    .brand-mark {
+      font-family: var(--font-editorial);
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .brand-mark span.accent {
+      background: var(--crimson);
+      color: #FFF;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1.5px solid var(--border-ink);
+      box-shadow: var(--shadow-hard-sm);
+      transform: rotate(-3deg);
+      display: inline-block;
+    }
+
+    /* Desktop Navigation Bar */
+    .desktop-nav {
+      display: none;
+    }
+    @media (min-width: 768px) {
+      .desktop-nav {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+    }
+    .desktop-nav-link {
+      font-family: var(--font-editorial);
+      font-size: 13px;
+      font-weight: 800;
+      padding: 7px 14px;
+      border-radius: 8px;
+      color: var(--ink-muted);
+      cursor: pointer;
+      background: none;
+      border: none;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .desktop-nav-link:hover {
+      color: var(--ink);
+      background: var(--bg-subtle);
+    }
+    .desktop-nav-link.active {
+      color: var(--ink);
+      background: #FFF;
+      border: 1.5px solid var(--border-ink);
+      box-shadow: var(--shadow-hard-sm);
+    }
+    .desktop-nav-link.battle-btn {
+      background: var(--crimson);
+      color: #FFF;
+      border: 1.5px solid var(--border-ink);
+      box-shadow: var(--shadow-hard-sm);
+      padding: 8px 18px;
+    }
+    .desktop-nav-link.battle-btn:hover {
+      background: var(--crimson-dark);
+      transform: translate(-1px, -1px);
+    }
+
+    .header-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: var(--font-editorial);
+    }
+    .stat-pill {
+      background: #FFF;
+      border: 1.5px solid var(--border-ink);
+      padding: 4px 10px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: var(--shadow-hard-sm);
+    }
+
+    /* Main Scrollable View Area */
+    .app-screen-container {
+      flex: 1;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 20px 90px;
+    }
+    @media (min-width: 768px) {
+      .app-screen-container {
+        padding: 36px 24px 60px;
+      }
+    }
+
+    /* Screen Panels */
+    .tab-page { display: none; animation: fadeIn 0.25s ease-out forwards; }
+    .tab-page.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Common Editorial Typography */
+    .editorial-label {
+      font-family: var(--font-editorial);
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--crimson);
+      display: block;
+      margin-bottom: 4px;
+    }
+    .screen-headline {
+      font-family: var(--font-editorial), var(--font-body);
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: -0.4px;
+      margin-bottom: 16px;
+      color: var(--ink);
+    }
+    @media (min-width: 768px) {
+      .screen-headline { font-size: 28px; margin-bottom: 20px; }
+    }
+
+    /* Game Start Big Button */
+    .btn-battle-hero {
+      width: 100%;
+      background: var(--crimson);
+      color: #FFF;
+      border: 2.5px solid var(--border-ink);
+      border-radius: var(--radius);
+      padding: 15px 18px;
+      font-family: var(--font-editorial);
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: var(--shadow-hard-lg);
+      transition: all 0.15s ease;
+      margin-top: 16px;
+      position: relative;
+      overflow: hidden;
+      text-decoration: none;
+    }
+    .btn-battle-hero:hover {
+      background: var(--crimson-dark);
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 6px 0px var(--border-ink);
+    }
+    .btn-battle-hero:active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0px var(--border-ink);
+    }
+    .btn-battle-hero::after {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%; width: 50%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+      transform: skewX(-20deg);
+      animation: shine 3.5s infinite;
+    }
+    @keyframes shine { 100% { left: 200%; } }
+
+    /* HOME SCREEN RESPONSIVE GRID */
+    .home-layout-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    @media (min-width: 900px) {
+      .home-layout-grid {
+        grid-template-columns: 1.6fr 1fr;
+        gap: 24px;
+        align-items: start;
+      }
+    }
+
+    .today-topic-card {
+      background: #FFFFFF;
+      border: 2px solid var(--border-ink);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow-hard);
+      margin-bottom: 20px;
+      position: relative;
+    }
+    @media (min-width: 768px) {
+      .today-topic-card { padding: 28px; }
+    }
+    .today-tag-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .category-chip {
+      background: var(--gold);
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1.5px solid var(--border-ink);
+      box-shadow: 1.5px 1.5px 0px var(--border-ink);
+      text-transform: uppercase;
+    }
+    .topic-date {
+      font-family: var(--font-editorial);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+    .topic-title {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.35;
+      margin-bottom: 12px;
+    }
+    @media (min-width: 768px) {
+      .topic-title { font-size: 24px; }
+    }
+    .topic-quote {
+      font-size: 14px;
+      color: var(--ink-muted);
+      line-height: 1.55;
+      padding-left: 12px;
+      border-left: 3.5px solid var(--crimson);
+      margin-bottom: 16px;
+    }
+    .topic-stats-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-subtle);
+      border: 1.5px dashed var(--border-ink);
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    /* Mini Live War Preview */
+    .versus-banner {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 10px;
+      align-items: center;
+      margin: 16px 0 8px;
+    }
+    .side-box {
+      padding: 12px 10px;
+      border: 1.5px solid var(--border-ink);
+      border-radius: 8px;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .side-box.pro { background: #E8F0FE; color: var(--pro-color); border-color: var(--pro-color); }
+    .side-box.con { background: #FCE8E6; color: var(--con-color); border-color: var(--con-color); }
+    .vs-circle {
+      font-family: var(--font-editorial);
+      font-size: 12px;
+      font-weight: 900;
+      background: var(--border-ink);
+      color: #FFF;
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* FEED GRID STYLES */
+    .feed-grid-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 768px) {
+      .feed-grid-layout {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+      }
+    }
+    .category-filter-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .category-filter-scroll::-webkit-scrollbar { display: none; }
+    .filter-btn {
+      flex: 0 0 auto;
+      padding: 7px 14px;
+      border-radius: 20px;
+      background: #FFF;
+      border: 1.5px solid var(--border-ink);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: var(--shadow-hard-sm);
+      transition: all 0.15s ease;
+    }
+    .filter-btn.active {
+      background: var(--crimson);
+      color: #FFF;
+      border-color: var(--border-ink);
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px var(--border-ink);
+    }
+
+    .feed-card {
+      background: #FFF;
+      border: 2px solid var(--border-ink);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow-hard);
+      transition: transform 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .feed-author {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .author-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .author-avatar {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-ink);
+      background: var(--gold);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px;
+    }
+    .author-name { font-size: 13.5px; font-weight: 700; }
+    .author-tier { font-size: 10.5px; color: var(--crimson); font-weight: 800; }
+    .stance-tag {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1.5px solid var(--border-ink);
+    }
+    .stance-tag.pro { background: #E8F0FE; color: var(--pro-color); }
+    .stance-tag.con { background: #FCE8E6; color: var(--con-color); }
+
+    .feed-issue-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: var(--ink);
+    }
+    .feed-audio-player {
+      background: var(--bg-paper);
+      border: 1.5px solid var(--border-ink);
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 10px 0;
+    }
+    .play-icon-btn {
+      width: 28px; height: 28px;
+      background: var(--crimson);
+      color: #FFF;
+      border-radius: 50%;
+      border: 1px solid var(--border-ink);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .waveform-sim {
+      flex: 1;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      gap: 2.5px;
+    }
+    .wave-bar {
+      flex: 1;
+      background: var(--ink-muted);
+      border-radius: 2px;
+    }
+    .wave-bar.playing {
+      background: var(--crimson);
+      animation: pulseWave 1s infinite alternate ease-in-out;
+    }
+    @keyframes pulseWave {
+      0% { transform: scaleY(0.4); }
+      100% { transform: scaleY(1.3); }
+    }
+
+    .feed-quote-text {
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: var(--ink-muted);
+      margin-bottom: 14px;
+      background: #FAFAFA;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border-left: 2.5px solid var(--border-ink);
+      flex: 1;
+    }
+
+    .vote-action-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-light);
+      margin-top: auto;
+    }
+    .vote-btn {
+      border: 1.5px solid var(--border-ink);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      background: #FFF;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: var(--shadow-hard-sm);
+      transition: all 0.15s;
+    }
+    .vote-btn.agree:hover, .vote-btn.agree.voted {
+      background: #E8F0FE;
+      color: var(--pro-color);
+      border-color: var(--pro-color);
+    }
+    .vote-btn.disagree:hover, .vote-btn.disagree.voted {
+      background: #FCE8E6;
+      color: var(--con-color);
+      border-color: var(--con-color);
+    }
+    .comment-count-chip {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 4px;
+    }
+
+    /* BATTLE STAGE & FUNNEL */
+    .stage-focus-container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .mode-toggle-container {
+      display: flex;
+      background: var(--bg-subtle);
+      border: 2px solid var(--border-ink);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-hard-sm);
+    }
+    .mode-tab-btn {
+      flex: 1;
+      padding: 11px 0;
+      text-align: center;
+      font-family: var(--font-editorial);
+      font-size: 13.5px;
+      font-weight: 800;
+      border-radius: 8px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      transition: all 0.15s;
+    }
+    .mode-tab-btn.active {
+      background: #FFF;
+      border: 1.5px solid var(--border-ink);
+      box-shadow: var(--shadow-hard-sm);
+      color: var(--crimson);
+    }
+
+    /* Funnel Modal */
+    .funnel-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(24, 30, 36, 0.45);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .funnel-overlay.active {
+      display: flex;
+    }
+    .funnel-card-shell {
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      background: var(--bg-paper);
+      border: 3px solid var(--border-ink);
+      border-radius: 20px;
+      box-shadow: 8px 10px 0px var(--border-ink);
+      padding: 24px;
+      overflow-y: auto;
+      animation: slideUp 0.25s ease-out;
+    }
+    @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    .funnel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 2px solid var(--border-ink);
+    }
+    .funnel-step-badge {
+      font-family: var(--font-editorial);
+      font-size: 11.5px;
+      font-weight: 800;
+      background: var(--gold);
+      border: 1.5px solid var(--border-ink);
+      padding: 4px 10px;
+      border-radius: 4px;
+      box-shadow: var(--shadow-hard-sm);
+    }
+    .close-funnel-btn {
+      background: none;
+      border: none;
+      font-size: 24px;
+      font-weight: 800;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .level-pills { display: flex; gap: 8px; margin: 14px 0 18px; }
+    .level-pill {
+      flex: 1;
+      padding: 10px 6px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      border: 1.5px solid var(--border-ink);
+      border-radius: 8px;
+      background: #FFF;
+      cursor: pointer;
+    }
+    .level-pill.active { background: var(--ink); color: #FFF; box-shadow: var(--shadow-hard-sm); }
+
+    .stance-roulette-box {
+      background: #FFF;
+      border: 2px solid var(--border-ink);
+      border-radius: 16px;
+      padding: 32px 20px;
+      text-align: center;
+      box-shadow: var(--shadow-hard);
+      margin: 20px 0;
+    }
+    .stance-card-anim {
+      width: 160px; height: 200px;
+      margin: 0 auto 18px;
+      border-radius: 12px;
+      border: 3px solid var(--border-ink);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      background: var(--gold);
+      box-shadow: 4px 6px 0 var(--border-ink);
+      transition: all 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .stance-card-anim.pro { background: #E8F0FE; color: var(--pro-color); border-color: var(--pro-color); }
+    .stance-card-anim.con { background: #FCE8E6; color: var(--con-color); border-color: var(--con-color); }
+
+    .battle-round-indicator { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+    .round-step {
+      flex: 1;
+      padding: 8px 6px;
+      text-align: center;
+      border: 1.5px solid var(--border-ink);
+      border-radius: 8px;
+      background: #FFF;
+      font-size: 12px;
+      font-weight: 800;
+      font-family: var(--font-editorial);
+    }
+    .round-step.current { background: var(--crimson); color: #FFF; }
+    .battle-timer {
+      font-family: var(--font-editorial);
+      font-size: 38px;
+      font-weight: 900;
+      color: var(--crimson);
+      text-align: center;
+      letter-spacing: -0.5px;
+      margin-bottom: 16px;
+    }
+
+    .debate-dialogue-area { display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px; }
+    .bubble {
+      padding: 14px 18px;
+      border: 1.5px solid var(--border-ink);
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      box-shadow: var(--shadow-hard-sm);
+    }
+    .bubble.ai { background: #FFF; align-self: flex-start; max-width: 85%; border-bottom-left-radius: 2px; }
+    .bubble.user { background: var(--gold); align-self: flex-end; max-width: 85%; border-bottom-right-radius: 2px; font-weight: 600; }
+
+    .strategy-cards-deck { display: flex; gap: 8px; margin-bottom: 16px; }
+    .strat-card-chip {
+      flex: 1;
+      background: #FFF;
+      border: 1.5px solid var(--border-ink);
+      border-radius: 8px;
+      padding: 10px 6px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: var(--shadow-hard-sm);
+    }
+
+    .result-score-hero {
+      background: #FFF;
+      border: 2.5px solid var(--border-ink);
+      border-radius: 18px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: var(--shadow-hard);
+      margin-bottom: 18px;
+    }
+    .victory-badge {
+      display: inline-block;
+      font-family: var(--font-editorial);
+      font-size: 12.5px;
+      font-weight: 900;
+      background: var(--crimson);
+      color: #FFF;
+      padding: 4px 14px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border-ink);
+      box-shadow: var(--shadow-hard-sm);
+      margin-bottom: 10px;
+    }
+    .big-score {
+      font-family: var(--font-editorial);
+      font-size: 64px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -2px;
+      margin: 8px 0;
+    }
+    .score-grade { color: var(--gold-dark); font-size: 26px; font-weight: 900; margin-left: 4px; }
+    .score-breakdown-table {
+      background: var(--bg-paper);
+      border: 1.5px solid var(--border-ink);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-top: 16px;
+    }
+    .breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--border-light);
+    }
+    .breakdown-row:last-child { border-bottom: none; }
+    .bar-wrap {
+      flex: 1;
+      height: 8px;
+      background: #E4DEC8;
+      border-radius: 4px;
+      margin: 0 14px;
+      overflow: hidden;
+      border: 1px solid var(--border-ink);
+    }
+    .bar-fill { height: 100%; background: var(--crimson); }
+
+    /* RANK SCREEN */
+    .rank-switch-bar {
+      display: flex;
+      border: 2px solid var(--border-ink);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-hard-sm);
+      max-width: 480px;
+    }
+    .rank-switch-btn {
+      flex: 1;
+      padding: 10px;
+      background: #FFF;
+      border: none;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .rank-switch-btn.active { background: var(--gold); }
+
+    .podium-box {
+      background: #FFF;
+      border: 2px solid var(--border-ink);
+      border-radius: 14px;
+      padding: 20px 16px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-end;
+      box-shadow: var(--shadow-hard);
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .podium-item.first { order: 2; transform: translateY(-10px); }
+    .podium-item.second { order: 1; }
+    .podium-item.third { order: 3; }
+    .podium-avatar {
+      width: 50px; height: 50px;
+      border-radius: 50%;
+      border: 2px solid var(--border-ink);
+      margin: 0 auto 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800;
+    }
+    .podium-rank {
+      font-family: var(--font-editorial);
+      font-size: 12.5px;
+      font-weight: 900;
+      background: var(--border-ink);
+      color: #FFF;
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .rank-list-card {
+      background: #FFF;
+      border: 2px solid var(--border-ink);
+      border-radius: 12px;
+      box-shadow: var(--shadow-hard);
+      overflow: hidden;
+    }
+    .rank-row {
+      display: grid;
+      grid-template-columns: 48px 1fr 80px;
+      align-items: center;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-light);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .rank-row:last-child { border-bottom: none; }
+    .rank-num { font-family: var(--font-editorial); font-weight: 800; }
+
+    /* ME SCREEN */
+    .me-layout-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    @media (min-width: 800px) {
+      .me-layout-grid { grid-template-columns: 1fr 1fr; gap: 24px; }
+    }
+    .profile-summary-box {
+      background: #FFF;
+      border: 2px solid var(--border-ink);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-hard);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .my-avatar-big {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 2.5px solid var(--border-ink);
+      box-shadow: var(--shadow-hard-sm);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 22px;
+    }
+    .user-record-badges { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+    .record-pill {
+      font-size: 11.5px;
+      font-weight: 800;
+      background: var(--bg-paper);
+      border: 1px solid var(--border-ink);
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+    .menu-group-card {
+      background: #FFF;
+      border: 2px solid var(--border-ink);
+      border-radius: 14px;
+      box-shadow: var(--shadow-hard);
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .menu-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border-light);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .menu-item-row:last-child { border-bottom: none; }
+    .menu-item-row:hover { background: var(--bg-paper); }
+    .menu-item-right { display: flex; align-items: center; gap: 8px; color: var(--ink-muted); font-size: 13px; }
+    .badge-highlight {
+      background: var(--crimson);
+      color: #FFF;
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 10px;
+      font-weight: 800;
+    }
+
+    /* Mobile Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 68px;
+      background: #FFFFFF;
+      border-top: 2.5px solid var(--border-ink);
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.2fr 1fr 1fr;
+      align-items: center;
+      z-index: 40;
+      padding: 0 4px;
+    }
+    @media (min-width: 768px) {
+      .bottom-nav { display: none; }
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      font-family: var(--font-editorial), var(--font-body);
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--ink-muted);
+    }
+    .nav-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+    .nav-btn.active { color: var(--ink); }
+    .nav-btn.nav-today.active { color: var(--crimson); }
+    .nav-btn.nav-battle-hero { transform: translateY(-12px); }
+    .battle-circle-btn {
+      width: 52px; height: 52px;
+      background: var(--crimson);
+      border: 2.5px solid var(--border-ink);
+      border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 2px 4px 0px var(--border-ink);
+      color: #FFF;
+    }
+    .battle-circle-btn svg { stroke: #FFF; width: 22px; height: 22px; }
+    .battle-hero-label { font-size: 10px; font-weight: 900; color: var(--crimson); margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+  <!-- App Simulation Shell (Full Page) -->
+  <div class="app-viewport">
+    
+    <!-- Top Global App Bar -->
+    <header class="top-header">
+      <div class="header-inner">
+        <div class="brand-mark" onclick="switchNav('home')">
+          ISSUE TALK <span class="accent">BATTLE</span>
+        </div>
+
+        <!-- Desktop Navigation Bar -->
+        <nav class="desktop-nav">
+          <button class="desktop-nav-link active" onclick="switchNav('home', this)">⌂ HOME</button>
+          <button class="desktop-nav-link" onclick="switchNav('today', this)">◎ TODAY</button>
+          <button class="desktop-nav-link battle-btn" onclick="switchNav('battle', this)">▶ BATTLE</button>
+          <button class="desktop-nav-link" onclick="switchNav('rank', this)">🏆 RANK</button>
+          <button class="desktop-nav-link" onclick="switchNav('me', this)">👤 ME</button>
+        </nav>
+
+        <div class="header-stats">
+          <div class="stat-pill" title="연승 스피릿">🔥 4 Days</div>
+          <div class="stat-pill" style="background:var(--gold);" title="내 리그 티어">🏆 Gold II</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Screens Container -->
+    <main class="app-screen-container">
+
+      <!-- ================= 1. HOME SCREEN ================= -->
+      <section id="screen-home" class="tab-page active">
+        <span class="editorial-label">TODAY'S CLASH · 월요 경제</span>
+        <h1 class="screen-headline">오늘의 핵심 쟁점</h1>
+
+        <div class="home-layout-grid">
+          <!-- Left: 오늘의 이슈 카드 -->
+          <div>
+            <article class="today-topic-card">
+              <div class="today-tag-bar">
+                <span class="category-chip">ECONOMY · 경제</span>
+                <span class="topic-date">2026.09.28 ISSUE #184</span>
+              </div>
+              <h2 class="topic-title">AI 도입 기업에 대한 '로봇세(Robot Tax)' 부과, 정당한가?</h2>
+              <p class="topic-quote">"생산성 혁신에 대한 징벌적 과세인가, 아니면 실업 복지망을 위한 불가피한 재원인가?"</p>
+              
+              <div class="versus-banner">
+                <div class="side-box pro">PRO 찬성 54%<br><small>복지 재원 확충</small></div>
+                <div class="vs-circle">VS</div>
+                <div class="side-box con">CON 반대 46%<br><small>혁신 저해·경쟁력 저하</small></div>
+              </div>
+
+              <div class="topic-stats-row" style="margin-top:16px;">
+                <span>참여 토론 1,289건</span>
+                <span>평균 스코어 86.4pt</span>
+              </div>
+
+              <!-- 게임형 스타트 버튼 -->
+              <button class="btn-battle-hero" onclick="startBattleFunnel()">
+                ▶ START BATTLE (3라운드 배틀 시작)
+              </button>
+            </article>
+          </div>
+
+          <!-- Right: 주간 로테이션 + 실시간 현황 위젯 -->
+          <div style="display:flex; flex-direction:column; gap:20px;">
+            <div style="background:#FFF; border:2px solid var(--border-ink); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow-hard);">
+              <span class="editorial-label" style="margin-bottom:10px;">WEEKLY ROTATION (요일별 쟁점)</span>
+              <p style="font-size:12.5px; color:var(--ink-muted); margin-bottom:12px;">요일을 선택하면 해당 주제의 쟁점과 토론 데이터로 전환됩니다.</p>
+              <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; text-align:center; font-size:11.5px; font-weight:800;">
+                <div style="background:var(--gold); border:1.5px solid var(--border-ink); border-radius:8px; padding:10px 2px;">
+                  <div style="font-size:13px;">월</div><div style="color:var(--crimson);">경제</div>
+                </div>
+                <div style="background:var(--bg-paper); border:1px solid var(--border-light); border-radius:8px; padding:10px 2px;">
+                  <div style="font-size:13px;">화</div><div>테크</div>
+                </div>
+                <div style="background:var(--bg-paper); border:1px solid var(--border-light); border-radius:8px; padding:10px 2px;">
+                  <div style="font-size:13px;">수</div><div>사회</div>
+                </div>
+                <div style="background:var(--bg-paper); border:1px solid var(--border-light); border-radius:8px; padding:10px 2px;">
+                  <div style="font-size:13px;">목</div><div>문화</div>
+                </div>
+                <div style="background:var(--bg-paper); border:1px solid var(--border-light); border-radius:8px; padding:10px 2px;">
+                  <div style="font-size:13px;">금</div><div>글로벌</div>
+                </div>
+              </div>
+            </div>
+
+            <div style="background:#FFF; border:2px solid var(--border-ink); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow-hard);">
+              <span class="editorial-label" style="margin-bottom:8px;">LIVE ARENA PULSE</span>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span style="font-size:13.5px; font-weight:800;">실시간 배틀 현황</span>
+                <span style="font-size:11px; font-weight:800; color:var(--crimson);">● 247명 대결 중</span>
+              </div>
+              <div style="background:var(--bg-paper); border:1px solid var(--border-ink); border-radius:8px; padding:10px 12px; font-size:12px; line-height:1.5; margin-bottom:12px;">
+                <div>👑 <b>현재 1위:</b> Sophia_Deb (98.8pt)</div>
+                <div>🎯 <b>내 티어:</b> Gold II (상위 3.8%)</div>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <button onclick="switchNav('today')" style="padding:8px; background:var(--bg-subtle); border:1.5px solid var(--border-ink); border-radius:6px; font-size:12px; font-weight:800; cursor:pointer;">💬 피드 둘러보기</button>
+                <button onclick="switchNav('rank')" style="padding:8px; background:var(--bg-subtle); border:1.5px solid var(--border-ink); border-radius:6px; font-size:12px; font-weight:800; cursor:pointer;">🏆 랭킹 확인하기</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 2. TODAY SCREEN (FEED) ================= -->
+      <section id="screen-today" class="tab-page">
+        <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:16px; flex-wrap:wrap; gap:8px;">
+          <div>
+            <span class="editorial-label">COMMUNITY DEBATE FEED</span>
+            <h1 class="screen-headline" style="margin-bottom:0;">투표 & 토론 피드</h1>
+          </div>
+          <span style="font-size:12px; font-weight:800; color:var(--crimson);">● LIVE 247명 대결 중</span>
+        </div>
+
+        <!-- 상단 카테고리 필터 -->
+        <div class="category-filter-scroll">
+          <button class="filter-btn active" onclick="filterCategory('전체', this)">전체</button>
+          <button class="filter-btn" onclick="filterCategory('경제', this)">경제</button>
+          <button class="filter-btn" onclick="filterCategory('테크', this)">테크</button>
+          <button class="filter-btn" onclick="filterCategory('사회', this)">사회</button>
+          <button class="filter-btn" onclick="filterCategory('문화', this)">문화</button>
+          <button class="filter-btn" onclick="filterCategory('글로벌', this)">글로벌</button>
+        </div>
+
+        <!-- 피드 리스트 (2열 그리드) -->
+        <div class="feed-grid-layout" id="debate-feed-list">
+          
+          <!-- 카드 1 -->
+          <article class="feed-card" data-category="경제">
+            <div class="feed-author">
+              <div class="author-info">
+                <div class="author-avatar" style="background:#FFD166;">K</div>
+                <div>
+                  <div class="author-name">Ken_Debater</div>
+                  <div class="author-tier">DIAMOND I · 94.2pt</div>
+                </div>
+              </div>
+              <span class="stance-tag pro">PRO 찬성</span>
+            </div>
+            <h3 class="feed-issue-title">[경제] 로봇세 부과로 기본소득 펀드를 조성해야 합니다</h3>
+            
+            <div class="feed-audio-player">
+              <div class="play-icon-btn">▶</div>
+              <div class="waveform-sim">
+                <div class="wave-bar" style="height:35%;"></div>
+                <div class="wave-bar" style="height:80%;"></div>
+                <div class="wave-bar" style="height:55%;"></div>
+                <div class="wave-bar" style="height:100%;"></div>
+                <div class="wave-bar" style="height:45%;"></div>
+                <div class="wave-bar" style="height:70%;"></div>
+                <div class="wave-bar" style="height:25%;"></div>
+                <div class="wave-bar" style="height:90%;"></div>
+              </div>
+              <span style="font-size:11px; font-weight:800;">00:48</span>
+            </div>
+
+            <p class="feed-quote-text">
+              "Without taxing automation, labor income tax revenues will collapse by 30% within a decade..."
+            </p>
+
+            <div class="vote-action-bar">
+              <button class="vote-btn agree" onclick="handleVote(this)">👍 AGREE <span class="count">342</span></button>
+              <button class="vote-btn disagree" onclick="handleVote(this)">👎 DISAGREE <span class="count">89</span></button>
+              <div class="comment-count-chip">💬 58</div>
+            </div>
+          </article>
+
+          <!-- 카드 2 -->
+          <article class="feed-card" data-category="테크">
+            <div class="feed-author">
+              <div class="author-info">
+                <div class="author-avatar" style="background:#C3F0CA;">S</div>
+                <div>
+                  <div class="author-name">Sarah_Logic</div>
+                  <div class="author-tier">PLATINUM II · 89.5pt</div>
+                </div>
+              </div>
+              <span class="stance-tag con">CON 반대</span>
+            </div>
+            <h3 class="feed-issue-title">[테크] 초거대 AI 모델의 오픈소스 공개 규제 법안</h3>
+            
+            <div class="feed-audio-player">
+              <div class="play-icon-btn">▶</div>
+              <div class="waveform-sim">
+                <div class="wave-bar" style="height:60%;"></div>
+                <div class="wave-bar" style="height:40%;"></div>
+                <div class="wave-bar" style="height:95%;"></div>
+                <div class="wave-bar" style="height:75%;"></div>
+                <div class="wave-bar" style="height:30%;"></div>
+              </div>
+              <span style="font-size:11px; font-weight:800;">00:36</span>
+            </div>
+
+            <p class="feed-quote-text">
+              "Open-sourcing AI democratizes security audits. Restricting code only benefits monopolistic incumbents."
+            </p>
+
+            <div class="vote-action-bar">
+              <button class="vote-btn agree" onclick="handleVote(this)">👍 AGREE <span class="count">210</span></button>
+              <button class="vote-btn disagree" onclick="handleVote(this)">👎 DISAGREE <span class="count">145</span></button>
+              <div class="comment-count-chip">💬 34</div>
+            </div>
+          </article>
+
+          <!-- 카드 3 -->
+          <article class="feed-card" data-category="사회">
+            <div class="feed-author">
+              <div class="author-info">
+                <div class="author-avatar" style="background:#FFCCD5;">E</div>
+                <div>
+                  <div class="author-name">Eunbin_Ko</div>
+                  <div class="author-tier">GOLD I · 91.0pt</div>
+                </div>
+              </div>
+              <span class="stance-tag pro">PRO 찬성</span>
+            </div>
+            <h3 class="feed-issue-title">[사회] 아동 놀 권리 보장을 위한 야간 학원 교습 제한</h3>
+
+            <div class="feed-audio-player">
+              <div class="play-icon-btn">▶</div>
+              <div class="waveform-sim">
+                <div class="wave-bar" style="height:50%;"></div>
+                <div class="wave-bar" style="height:90%;"></div>
+                <div class="wave-bar" style="height:60%;"></div>
+                <div class="wave-bar" style="height:40%;"></div>
+              </div>
+              <span style="font-size:11px; font-weight:800;">00:52</span>
+            </div>
+
+            <p class="feed-quote-text">
+              "A child's right to rest and play is not an obstacle to academic growth, but the very psychological foundation of sustainable learning."
+            </p>
+
+            <div class="vote-action-bar">
+              <button class="vote-btn agree" onclick="handleVote(this)">👍 AGREE <span class="count">589</span></button>
+              <button class="vote-btn disagree" onclick="handleVote(this)">👎 DISAGREE <span class="count">42</span></button>
+              <div class="comment-count-chip">💬 112</div>
+            </div>
+          </article>
+
+          <!-- 카드 4 -->
+          <article class="feed-card" data-category="글로벌">
+            <div class="feed-author">
+              <div class="author-info">
+                <div class="author-avatar" style="background:#D0E1FD;">M</div>
+                <div>
+                  <div class="author-name">Marcus_A</div>
+                  <div class="author-tier">DIAMOND III · 96.1pt</div>
+                </div>
+              </div>
+              <span class="stance-tag con">CON 반대</span>
+            </div>
+            <h3 class="feed-issue-title">[글로벌] 주요 통화국 보호무역 관세 장벽 강화</h3>
+
+            <p class="feed-quote-text">
+              "Tariffs historically triggered retaliatory spirals that crippled developing markets far worse than domestic inflation."
+            </p>
+
+            <div class="vote-action-bar">
+              <button class="vote-btn agree" onclick="handleVote(this)">👍 AGREE <span class="count">180</span></button>
+              <button class="vote-btn disagree" onclick="handleVote(this)">👎 DISAGREE <span class="count">290</span></button>
+              <div class="comment-count-chip">💬 87</div>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- ================= 3. BATTLE TAB (HUB) ================= -->
+      <section id="screen-battle" class="tab-page">
+        <div class="stage-focus-container">
+          <span class="editorial-label">COMPETITIVE ARENA</span>
+          <h1 class="screen-headline">배틀 모드 설정</h1>
+
+          <div class="mode-toggle-container">
+            <button id="btn-mode-ai" class="mode-tab-btn active" onclick="switchBattleMode('ai')">🤖 AI DEBATE 모드</button>
+            <button id="btn-mode-vs" class="mode-tab-btn" onclick="switchBattleMode('vs')">⚔️ VS BATTLE (1:1 PvP)</button>
+          </div>
+
+          <div style="background:#FFF; border:2px solid var(--border-ink); border-radius:var(--radius); padding:24px; box-shadow:var(--shadow-hard); margin-bottom:20px;">
+            <h3 id="mode-title-desc" style="font-size:18px; font-weight:800; margin-bottom:8px;">AI 디베이트 모드</h3>
+            <p id="mode-sub-desc" style="font-size:13.5px; color:var(--ink-muted); line-height:1.5; margin-bottom:16px;">
+              옥스퍼드 룰 기반 3라운드 AI 심층 대결. 논리적 허점을 실시간으로 파고드는 AI 논객과 스파링을 진행합니다.
+            </p>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <div style="font-size:12.5px; font-weight:700; background:var(--bg-paper); padding:10px 12px; border-radius:8px; border:1px solid var(--border-ink);">
+                <div style="color:var(--ink-muted); margin-bottom:2px;">🎯 매칭 알고리즘</div>
+                <div style="color:var(--crimson); font-weight:800;">MMR 1,420 맞춤 난이도</div>
+              </div>
+              <div style="font-size:12.5px; font-weight:700; background:var(--bg-paper); padding:10px 12px; border-radius:8px; border:1px solid var(--border-ink);">
+                <div style="color:var(--ink-muted); margin-bottom:2px;">🃏 보유 전략 카드</div>
+                <div style="font-weight:800;">3장 장착 완료</div>
+              </div>
+            </div>
+
+            <button class="btn-battle-hero" onclick="startBattleFunnel()">
+              ▶ START BATTLE (배틀 시작하기)
+            </button>
+          </div>
+
+          <div style="background:var(--bg-subtle); border:1.5px solid var(--border-ink); border-radius:var(--radius); padding:18px;">
+            <div style="font-size:12.5px; font-weight:800; margin-bottom:10px; color:var(--ink);">3-ROUND DEBATE RULES</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; text-align:center; font-size:12px;">
+              <div style="background:#FFF; border:1px solid var(--border-ink); border-radius:8px; padding:12px 6px;">
+                <b style="color:var(--crimson); font-size:13px;">R1. 주장</b><div style="color:var(--ink-muted); margin-top:4px;">60초 입론</div>
+              </div>
+              <div style="background:#FFF; border:1px solid var(--border-ink); border-radius:8px; padding:12px 6px;">
+                <b style="color:var(--crimson); font-size:13px;">R2. 반박</b><div style="color:var(--ink-muted); margin-top:4px;">45초 상호공방</div>
+              </div>
+              <div style="background:#FFF; border:1px solid var(--border-ink); border-radius:8px; padding:12px 6px;">
+                <b style="color:var(--crimson); font-size:13px;">R3. 마무리</b><div style="color:var(--ink-muted); margin-top:4px;">30초 요약</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 4. RANK TAB ================= -->
+      <section id="screen-rank" class="tab-page">
+        <div style="max-width:960px; margin:0 auto;">
+          <span class="editorial-label">SEASON 03 LEADERBOARD</span>
+          <h1 class="screen-headline">실시간 랭킹</h1>
+
+          <div class="rank-switch-bar">
+            <button class="rank-switch-btn active">주간 리그 (Weekly)</button>
+            <button class="rank-switch-btn">전체 랭킹 (All-Time)</button>
+          </div>
+
+          <div class="podium-box">
+            <div class="podium-item second">
+              <div class="podium-avatar" style="background:#E2E8F0;">2</div>
+              <div class="podium-rank">2위</div>
+              <div style="font-size:14px; font-weight:800; margin-top:6px;">Arthur_K</div>
+              <div style="font-size:12px; color:var(--crimson); font-weight:800;">97.1pt</div>
+            </div>
+            <div class="podium-item first">
+              <div style="font-size:22px; margin-bottom:4px;">👑</div>
+              <div class="podium-avatar" style="background:var(--gold);">1</div>
+              <div class="podium-rank" style="background:var(--crimson);">1위</div>
+              <div style="font-size:15px; font-weight:900; margin-top:6px;">Sophia_Deb</div>
+              <div style="font-size:13px; color:var(--crimson); font-weight:800;">98.8pt</div>
+            </div>
+            <div class="podium-item third">
+              <div class="podium-avatar" style="background:#EAD7C5;">3</div>
+              <div class="podium-rank">3위</div>
+              <div style="font-size:14px; font-weight:800; margin-top:6px;">David_Logic</div>
+              <div style="font-size:12px; color:var(--crimson); font-weight:800;">96.4pt</div>
+            </div>
+          </div>
+
+          <div class="rank-list-card">
+            <div class="rank-row" style="background:var(--bg-subtle);">
+              <div class="rank-num">#</div>
+              <div>유저 / 티어</div>
+              <div style="text-align:right;">승률</div>
+            </div>
+            <div class="rank-row">
+              <div class="rank-num">4</div>
+              <div>
+                <div style="font-weight:800; font-size:14.5px;">Marcus_A</div>
+                <small style="color:var(--ink-muted); font-size:12px;">다이아몬드 III · 142전</small>
+              </div>
+              <div style="text-align:right; color:var(--crimson); font-weight:800; font-size:14px;">78.2%</div>
+            </div>
+            <div class="rank-row" style="background:#FFF9EB; border-left:4px solid var(--crimson);">
+              <div class="rank-num" style="color:var(--crimson);">12</div>
+              <div>
+                <div style="font-weight:800; font-size:14.5px;">나 (Eunbin) 👈</div>
+                <small style="color:var(--ink-muted); font-size:12px;">골드 II · 38전 29승</small>
+              </div>
+              <div style="text-align:right; color:var(--crimson); font-weight:800; font-size:14px;">76.3%</div>
+            </div>
+            <div class="rank-row">
+              <div class="rank-num">13</div>
+              <div>
+                <div style="font-weight:800; font-size:14.5px;">Elena_R</div>
+                <small style="color:var(--ink-muted); font-size:12px;">골드 II · 50전</small>
+              </div>
+              <div style="text-align:right; font-weight:800; font-size:14px;">74.0%</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 5. ME TAB ================= -->
+      <section id="screen-me" class="tab-page">
+        <span class="editorial-label">MY DOSSIER · 내 정보</span>
+        <h1 class="screen-headline">디베이터 프로필</h1>
+
+        <div class="profile-summary-box">
+          <div class="my-avatar-big">EB</div>
+          <div style="flex:1;">
+            <div style="font-size:19px; font-weight:800;">고은빈 (Eunbin Ko)</div>
+            <div style="font-size:13px; color:var(--crimson); font-weight:800; marginTop:2px;">Tier: Gold II (MMR 1,420)</div>
+            <div class="user-record-badges">
+              <span class="record-pill">전적 38전 29승 9패</span>
+              <span class="record-pill" style="background:var(--gold);">최고 94.8pt</span>
+              <span class="record-pill">🔥 4 Days</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="me-layout-grid">
+          <div>
+            <div style="background:#FFF; border:2px solid var(--border-ink); border-radius:14px; padding:20px; box-shadow:var(--shadow-hard);">
+              <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:14px;">
+                <h3 style="font-size:15px; font-weight:800;">Speaking 5각 능력치</h3>
+                <span style="font-size:12px; font-weight:800; color:var(--crimson);">종합 역량 A+</span>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:14px;">
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; margin-bottom:6px;">
+                    <span>논리 전개력 (Logic)</span><span>92%</span>
+                  </div>
+                  <div class="bar-wrap" style="margin:0;"><div class="bar-fill" style="width:92%;"></div></div>
+                </div>
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; margin-bottom:6px;">
+                    <span>즉흥 순발력 (Agility)</span><span>88%</span>
+                  </div>
+                  <div class="bar-wrap" style="margin:0;"><div class="bar-fill" style="width:88%;"></div></div>
+                </div>
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; margin-bottom:6px;">
+                    <span>시사 어휘력 (Lexicon)</span><span>95%</span>
+                  </div>
+                  <div class="bar-wrap" style="margin:0;"><div class="bar-fill" style="width:95%;"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="menu-group-card">
+              <div class="menu-item-row" onclick="alert('최근 10개 배틀의 오디오 및 채점 기록을 열람합니다.')">
+                <span>📜 Battle History (배틀 전적 기록)</span>
+                <div class="menu-item-right"><span>38건</span> &gt;</div>
+              </div>
+              <div class="menu-item-row" onclick="alert('AI 취약점 리포트: 2라운드 반박 시 전환 접속사 활용 빈도 보완 권장')">
+                <span>🔍 Weakness Report (취약점 리포트)</span>
+                <div class="menu-item-right"><span class="badge-highlight">신규 진단</span> &gt;</div>
+              </div>
+              <div class="menu-item-row" onclick="alert('전략 카드 덱: [통계 인용], [즉각 반박], [공감 반전]')">
+                <span>🃏 Unlocked Cards (해금된 전략 카드)</span>
+                <div class="menu-item-right"><span>8 / 15개</span> &gt;</div>
+              </div>
+              <div class="menu-item-row" onclick="alert('설정: 음성 인식 엔진 감도, 알림 시간, 난이도 커스텀')">
+                <span>⚙️ 설정 (Settings)</span>
+                <div class="menu-item-right">&gt;</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ================= 6. BATTLE FUNNEL MODAL ================= -->
+    <div id="battle-funnel-modal" class="funnel-overlay">
+      <div class="funnel-card-shell">
+        
+        <!-- STEP 1: 이슈 브리핑 -->
+        <div id="funnel-step-1" class="step-view">
+          <div class="funnel-header">
+            <span class="funnel-step-badge">STEP 1 / 4 · BRIEFING</span>
+            <button class="close-funnel-btn" onclick="closeFunnel()">×</button>
+          </div>
+          <span class="editorial-label">ISSUE BRIEFING</span>
+          <h2 style="font-size:22px; font-weight:800; line-height:1.3; margin-bottom:8px;">
+            AI 기업 로봇세(Robot Tax) 도입 논쟁
+          </h2>
+          <p style="font-size:13.5px; color:var(--ink-muted); margin-bottom:12px;">
+            원활한 영어 토론을 위해 배경지식과 필수 표현을 사전 숙지하세요.
+          </p>
+
+          <div class="level-pills">
+            <button class="level-pill active" onclick="setLevel(this)">초급 (B1)</button>
+            <button class="level-pill" onclick="setLevel(this)">중급 (B2)</button>
+            <button class="level-pill" onclick="setLevel(this)">고급 (C1)</button>
+          </div>
+
+          <div style="background:#FFF; border:2px solid var(--border-ink); border-radius:12px; padding:18px; font-size:13.5px; line-height:1.55; margin-bottom:16px; box-shadow:var(--shadow-hard);">
+            <b>핵심 쟁점 요약:</b><br>
+            자동화로 인한 일자리 감소를 보완하기 위해 로봇 설비에 세금을 부과하자는 주장이 제기됨. 반면 기업의 혁신 동력을 꺾고 해외 이전을 부추길 수 있다는 반론 팽팽.
+            <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--border-light); font-weight:700; color:var(--crimson);">
+              📌 필수 키워드: Automation surplus, Displaced workers, Innovation penalty
+            </div>
+          </div>
+
+          <button class="btn-battle-hero" onclick="goToFunnelStep(2)">
+            찬반 입장 배정받기 →
+          </button>
+        </div>
+
+        <!-- STEP 2: 입장 배정 -->
+        <div id="funnel-step-2" class="step-view" style="display:none;">
+          <div class="funnel-header">
+            <span class="funnel-step-badge">STEP 2 / 4 · STANCE</span>
+            <button class="close-funnel-btn" onclick="closeFunnel()">×</button>
+          </div>
+          <span class="editorial-label">RANDOM ASSIGNMENT</span>
+          <h2 style="font-size:22px; font-weight:800; margin-bottom:8px;">랜덤 찬반 입장 배정</h2>
+          <p style="font-size:13.5px; color:var(--ink-muted);">실전처럼 시스템이 임의로 당신의 입장을 결정합니다.</p>
+
+          <div class="stance-roulette-box">
+            <div id="stance-card-graphic" class="stance-card-anim con" onclick="animateStanceSelection()" style="cursor:pointer;" title="클릭하여 다시 추첨">
+              <span style="font-size:40px; margin-bottom:6px;">⚖️</span>
+              <div id="stance-name-text" style="font-family:'Plus Jakarta Sans'; font-size:26px; font-weight:900;">CON</div>
+              <div id="stance-kor-text" style="font-size:13.5px; font-weight:800; margin-top:4px;">[반대 입장]</div>
+            </div>
+            <div style="font-size:15px; font-weight:800; color:var(--ink); min-height:44px; display:flex; align-items:center; justify-content:center;" id="stance-desc-text">
+              "로봇세는 기술 혁신을 억압한다"는 입장을 변호해야 합니다!
+            </div>
+            <button onclick="animateStanceSelection()" style="margin-top:16px; font-size:12px; font-weight:800; background:var(--bg-subtle); border:1.5px solid var(--border-ink); border-radius:8px; padding:6px 14px; cursor:pointer;">
+              🎲 입장 다시 룰렛 돌리기
+            </button>
+          </div>
+
+          <button class="btn-battle-hero" onclick="goToFunnelStep(3)">
+            배틀 룸 입장 (3라운드) ▶
+          </button>
+        </div>
+
+        <!-- STEP 3: 실전 배틀 -->
+        <div id="funnel-step-3" class="step-view" style="display:none;">
+          <div class="funnel-header">
+            <span class="funnel-step-badge" id="battle-mode-badge">AI DEBATE ARENA</span>
+            <span style="font-family:'Plus Jakarta Sans'; font-weight:800; font-size:12.5px; color:var(--con-color);">MY: CON (반대)</span>
+          </div>
+
+          <div class="battle-round-indicator">
+            <div class="round-step current" id="rnd-indicator-1">R1. 주장 (60s)</div>
+            <div class="round-step" id="rnd-indicator-2">R2. 반박 (45s)</div>
+            <div class="round-step" id="rnd-indicator-3">R3. 결론 (30s)</div>
+          </div>
+
+          <div class="battle-timer" id="battle-timer-display">00:54</div>
+
+          <div class="debate-dialogue-area">
+            <div class="bubble ai">
+              <b style="font-size:12px; color:var(--pro-color); display:block; margin-bottom:4px;">AI CONTENDER (찬성 측 입론)</b>
+              "Robots replace blue-collar workers permanently. Without taxation, our social safety nets will collapse. How will your side fund retraining programs?"
+            </div>
+
+            <div class="bubble user">
+              <b style="font-size:12px; color:var(--crimson-dark); display:block; margin-bottom:4px;">MY TURN (반대 측 발언 중...)</b>
+              "Taxing robots is essentially penalizing productivity. It will force tech companies to relocate to jurisdictions without such burdens..."
+            </div>
+          </div>
+
+          <div style="font-size:11.5px; font-weight:800; margin-bottom:6px;">보유 전략 카드 사용:</div>
+          <div class="strategy-cards-deck">
+            <button class="strat-card-chip" onclick="useCard('📊 통계 카드')">📊 통계 인용</button>
+            <button class="strat-card-chip" onclick="useCard('⚡ 즉각 반박')">⚡ 즉각 반박</button>
+            <button class="strat-card-chip" onclick="useCard('🤝 공감 반전')">🤝 공감 반전</button>
+          </div>
+
+          <button class="btn-battle-hero" onclick="goToFunnelStep(4)">
+            🎙️ 발언 완료 / 채점 받기 →
+          </button>
+        </div>
+
+        <!-- STEP 4: 결과 화면 -->
+        <div id="funnel-step-4" class="step-view" style="display:none;">
+          <div class="funnel-header">
+            <span class="funnel-step-badge">FINAL VERDICT</span>
+            <button class="close-funnel-btn" onclick="closeFunnel()">×</button>
+          </div>
+
+          <div class="result-score-hero">
+            <div class="victory-badge">VICTORY 승리!</div>
+            <div style="font-size:13px; font-weight:800; color:var(--ink-muted);">AI 심사위원단 종합 채점 결과</div>
+            <div class="big-score">
+              94<span class="score-grade">pt</span>
+            </div>
+            <div style="font-size:14px; font-weight:800; color:var(--pro-color);">
+              상위 3.8% · 리그 레이팅 +38 RP 획득
+            </div>
+
+            <div class="score-breakdown-table">
+              <div class="breakdown-row">
+                <span style="font-size:13px; text-align:left; width:160px;">논리력 (Logic & Rebuttal)</span>
+                <div class="bar-wrap"><div class="bar-fill" style="width:96%;"></div></div>
+                <span style="min-width:36px; text-align:right;">96점</span>
+              </div>
+              <div class="breakdown-row">
+                <span style="font-size:13px; text-align:left; width:160px;">유창성 (Fluency & Speed)</span>
+                <div class="bar-wrap"><div class="bar-fill" style="width:91%;"></div></div>
+                <span style="min-width:36px; text-align:right;">91점</span>
+              </div>
+              <div class="breakdown-row">
+                <span style="font-size:13px; text-align:left; width:160px;">설득력 (Persuasiveness)</span>
+                <div class="bar-wrap"><div class="bar-fill" style="width:95%;"></div></div>
+                <span style="min-width:36px; text-align:right;">95점</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="background:#FFF; border:2px solid var(--border-ink); border-radius:12px; padding:18px; font-size:13.5px; line-height:1.55; box-shadow:var(--shadow-hard); margin-bottom:18px;">
+            <b style="color:var(--crimson); display:block; margin-bottom:6px;">⚡ AI 판정관 코멘트:</b>
+            "2라운드에서 상대방의 세수 감소 주장에 대해 '해외 법인세 누수' 논리로 효과적인 카운터를 날렸습니다. 마무리 라운드 어휘 다양성만 더 보강하면 마스터 티어 진입이 가능합니다."
+          </div>
+
+          <button class="btn-battle-hero" onclick="closeFunnel()">
+            홈으로 복귀하기 (Complete)
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" onclick="switchNav('home', this)">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+        <span>HOME</span>
+      </button>
+
+      <button class="nav-btn nav-today" onclick="switchNav('today', this)">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+        <span>TODAY</span>
+      </button>
+
+      <button class="nav-btn nav-battle-hero" onclick="switchNav('battle', this)">
+        <div class="battle-circle-btn">
+          <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+        </div>
+        <span class="battle-hero-label">BATTLE</span>
+      </button>
+
+      <button class="nav-btn" onclick="switchNav('rank', this)">
+        <svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.45 1-1 1H7c-.55 0-1-.45-1-1v-2.34"></path><path d="M18 17v-2.34"></path><path d="M6 9a6 6 0 0 0 12 0V4H6v5z"></path></svg>
+        <span>RANK</span>
+      </button>
+
+      <button class="nav-btn" onclick="switchNav('me', this)">
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+        <span>ME</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <script>
+    function switchNav(screenId, btnElement) {
+      document.querySelectorAll('.tab-page').forEach(page => page.classList.remove('active'));
+      const targetScreen = document.getElementById('screen-' + screenId);
+      if (targetScreen) targetScreen.classList.add('active');
+
+      document.querySelectorAll('.nav-btn, .desktop-nav-link').forEach(btn => btn.classList.remove('active'));
+      
+      // Update both desktop and mobile buttons
+      document.querySelectorAll('.desktop-nav-link, .nav-btn').forEach(btn => {
+        if (btn.textContent.toLowerCase().includes(screenId)) {
+          btn.classList.add('active');
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function filterCategory(category, btnElement) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btnElement.classList.add('active');
+
+      const cards = document.querySelectorAll('.feed-card');
+      cards.forEach(card => {
+        const itemCat = card.getAttribute('data-category');
+        if (category === '전체' || itemCat === category) {
+          card.style.display = 'flex';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+
+    function handleVote(btn) {
+      const countSpan = btn.querySelector('.count');
+      let currentVal = parseInt(countSpan.textContent, 10);
+      
+      if (btn.classList.contains('voted')) {
+        btn.classList.remove('voted');
+        countSpan.textContent = currentVal - 1;
+      } else {
+        const parentRow = btn.parentElement;
+        const otherBtn = parentRow.querySelector(btn.classList.contains('agree') ? '.disagree' : '.agree');
+        if (otherBtn.classList.contains('voted')) {
+          otherBtn.classList.remove('voted');
+          const otherCount = otherBtn.querySelector('.count');
+          otherCount.textContent = parseInt(otherCount.textContent, 10) - 1;
+        }
+
+        btn.classList.add('voted');
+        countSpan.textContent = currentVal + 1;
+      }
+    }
+
+    let currentBattleMode = 'ai';
+    function switchBattleMode(mode) {
+      currentBattleMode = mode;
+      const btnAi = document.getElementById('btn-mode-ai');
+      const btnVs = document.getElementById('btn-mode-vs');
+      const titleDesc = document.getElementById('mode-title-desc');
+      const subDesc = document.getElementById('mode-sub-desc');
+
+      if (mode === 'ai') {
+        btnAi.classList.add('active');
+        btnVs.classList.remove('active');
+        titleDesc.textContent = "AI 디베이트 모드";
+        subDesc.textContent = "옥스퍼드 룰 기반 3라운드 AI 심층 대결. 논리적 허점을 실시간으로 파고드는 AI 논객과 스파링을 진행합니다.";
+      } else {
+        btnVs.classList.add('active');
+        btnAi.classList.remove('active');
+        titleDesc.textContent = "실시간 VS Battle (1:1 PvP)";
+        subDesc.textContent = "전국 대학생/취준생과 실시간 음성 매칭. 레이팅 점수(RP)가 걸린 정규 시즌 승급전입니다.";
+      }
+    }
+
+    const funnelModal = document.getElementById('battle-funnel-modal');
+
+    function startBattleFunnel() {
+      funnelModal.classList.add('active');
+      goToFunnelStep(1);
+    }
+
+    function closeFunnel() {
+      funnelModal.classList.remove('active');
+    }
+
+    function goToFunnelStep(stepNum) {
+      for (let i = 1; i <= 4; i++) {
+        const stepEl = document.getElementById('funnel-step-' + i);
+        if (stepEl) stepEl.style.display = 'none';
+      }
+
+      const activeStep = document.getElementById('funnel-step-' + stepNum);
+      if (activeStep) activeStep.style.display = 'block';
+
+      if (stepNum === 2) {
+        animateStanceSelection();
+      } else if (stepNum === 3) {
+        document.getElementById('battle-mode-badge').textContent = 
+          currentBattleMode === 'ai' ? 'AI DEBATE ARENA' : 'VS 1:1 LIVE MATCH';
+      }
+    }
+
+    function setLevel(btn) {
+      document.querySelectorAll('.level-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function animateStanceSelection() {
+      const card = document.getElementById('stance-card-graphic');
+      const name = document.getElementById('stance-name-text');
+      const kor = document.getElementById('stance-kor-text');
+      const desc = document.getElementById('stance-desc-text');
+
+      card.style.transform = "rotateY(180deg) scale(0.9)";
+      setTimeout(() => {
+        const isPro = Math.random() > 0.5;
+        if (isPro) {
+          card.className = "stance-card-anim pro";
+          name.textContent = "PRO";
+          kor.textContent = "[찬성 입장]";
+          desc.textContent = "“기술 혁신에 따른 사회적 책임과 복지 재원 확충”을 논리적으로 입증하세요!";
+        } else {
+          card.className = "stance-card-anim con";
+          name.textContent = "CON";
+          kor.textContent = "[반대 입장]";
+          desc.textContent = "“로봇세는 생산성에 대한 징벌이자 글로벌 경쟁력 후퇴”임을 방어하세요!";
+        }
+        card.style.transform = "rotateY(0deg) scale(1)";
+      }, 350);
+    }
+
+    function useCard(cardName) {
+      alert(`[${cardName}]을 사용했습니다!\n발언 시간 +10초 보너스와 논리력 가산점(Score Multiplier)이 활성화됩니다.`);
+    }
+  </script>
+</body>
+</html>
