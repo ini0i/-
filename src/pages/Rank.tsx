@@ -56,7 +56,7 @@ export function RankPage() {
             <div className="podium-avatar" style={{ background: "var(--gold)" }}>
               1
             </div>
-            <div className="podium-rank" style={{ background: "var(--crimson)" }}>
+            <div className="podium-rank" style={{ background: "var(--accent)", color: "var(--ink)" }}>
               1위
             </div>
             <div style={{ fontSize: "15px", fontWeight: 900, marginTop: "6px" }}>

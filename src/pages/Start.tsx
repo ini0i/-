@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { AvatarPicker } from "../components/AvatarPicker";
 import { levels } from "../data/content";
 import { paths } from "../paths";
 import { useSession } from "../state/session";
@@ -7,7 +8,7 @@ import type { LevelCode } from "../types";
 
 export function StartPage() {
   const navigate = useNavigate();
-  const { userName, userAge, level, isOnboarded, saveProfile } = useSession();
+  const { userName, userAge, level, isOnboarded, saveProfile, avatarUrl, setAvatar } = useSession();
   const [name, setName] = useState(isOnboarded ? userName : "");
   const [age, setAge] = useState(isOnboarded && userAge > 0 ? String(userAge) : "");
   const [pickedLevel, setPickedLevel] = useState<LevelCode>(level);
@@ -45,7 +46,7 @@ export function StartPage() {
           className="field-input"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          placeholder="예: 고은빈"
+          placeholder="예: 홍길동"
           autoComplete="name"
           required
         />
@@ -64,6 +65,9 @@ export function StartPage() {
           placeholder="예: 22"
           required
         />
+
+        <p className="field-label">프로필 사진</p>
+        <AvatarPicker name={name || "나"} src={avatarUrl} onChange={setAvatar} size={72} />
 
         <p className="field-label">수준 단계</p>
         <div className="level-pills">

@@ -1,7 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { AudioClip } from "../components/AudioClip";
+import { PartnerMark } from "../components/PartnerMark";
+import { ProfileAvatar } from "../components/ProfileAvatar";
+import { partnerById, partnerImage, type PartnerMotion } from "../data/partners";
 import { paths } from "../paths";
 import { useDebateMic } from "../hooks/useDebateMic";
+import { formatClock, saveRecording, TAKE_GROUP_KEY } from "../lib/recordingStore";
 import { useSession } from "../state/session";
 import type { RoundIndex } from "../types";
 
@@ -9,19 +14,35 @@ const roundClock: Record<RoundIndex, number> = { 1: 60, 2: 45, 3: 30 };
 
 type CardId = "stat" | "hint" | "time";
 
+function shorten(line: string, level: string) {
+  const sentence = line.split(/(?<=[.!?])\s+/)[0] || line;
+  if (level === "B1") return sentence;
+  if (level === "C1" && !line.includes("?")) return `${line} What do you say?`;
+  return line;
+}
+
 export function ArenaPage() {
   const navigate = useNavigate();
-  const { currentIssue, round, setRound, mode, stance, transcripts, setTranscript } = useSession();
+  const { currentIssue, round, setRound, stance, transcripts, setTranscript, partnerId, userName, avatarUrl } =
+    useSession();
+  const partner = partnerById(partnerId);
   const current = currentIssue.rounds.find((item) => item.index === round) ?? currentIssue.rounds[0];
   const mic = useDebateMic(round);
   const [seconds, setSeconds] = useState(roundClock[round]);
   const [used, setUsed] = useState<CardId[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [script, setScript] = useState("");
   const [typed, setTyped] = useState("");
+  const [mineTyped, setMineTyped] = useState("");
+  const takeGroup = useRef(crypto.randomUUID());
+  const storedBlob = useRef<Blob | null>(null);
 
-  const aiScript = stance === "con" ? current.aiLine : current.userLine;
-  const aiRole = stance === "con" ? current.aiRole : "AI CONTENDER (반대 측)";
-  const myRole = stance === "pro" ? "MY TURN (찬성 측 발언)" : "MY TURN (반대 측 발언)";
+  useEffect(() => {
+    sessionStorage.setItem(TAKE_GROUP_KEY, takeGroup.current);
+  }, []);
+
+  const sourceLine = stance === "con" ? current.aiLine : current.userLine;
+  const mySide = stance === "pro" ? "찬성" : "반대";
 
   useEffect(() => {
     setSeconds(roundClock[round]);
@@ -34,19 +55,69 @@ export function ArenaPage() {
   }, [seconds]);
 
   useEffect(() => {
+    const controller = new AbortController();
+    const backup = shorten(sourceLine, partner.level);
+    setScript("");
+    setTyped("");
+    fetch("/api/gemini/line", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        partner: partner.name,
+        level: partner.level,
+        stance,
+        title: currentIssue.title,
+        source: sourceLine,
+      }),
+    })
+      .then(async (response) => {
+        const payload = (await response.json()) as { line?: string };
+        setScript((payload.line || "").trim() || backup);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setScript(backup);
+      });
+    return () => controller.abort();
+  }, [currentIssue.title, partner.level, partner.name, round, sourceLine, stance]);
+
+  useEffect(() => {
+    if (!script) return;
     setTyped("");
     let index = 0;
+    const pace = partner.level === "B1" ? 42 : partner.level === "C1" ? 16 : 28;
     const timer = window.setInterval(() => {
       index += 1;
-      setTyped(aiScript.slice(0, index));
-      if (index >= aiScript.length) window.clearInterval(timer);
-    }, 28);
+      setTyped(script.slice(0, index));
+      if (index >= script.length) window.clearInterval(timer);
+    }, pace);
     return () => window.clearInterval(timer);
-  }, [aiScript, round]);
+  }, [partner.level, script]);
 
   useEffect(() => {
     if (mic.transcript) setTranscript(round, mic.transcript);
   }, [mic.transcript, round, setTranscript]);
+
+  useEffect(() => {
+    setMineTyped("");
+  }, [round]);
+
+  useEffect(() => {
+    if (mic.transcribing) setMineTyped("");
+  }, [mic.transcribing]);
+
+  useEffect(() => {
+    if (mic.listening || mic.transcribing || !mic.transcript) return;
+    const full = mic.transcript;
+    let index = 0;
+    setMineTyped("");
+    const timer = window.setInterval(() => {
+      index += 1;
+      setMineTyped(full.slice(0, index));
+      if (index >= full.length) window.clearInterval(timer);
+    }, 22);
+    return () => window.clearInterval(timer);
+  }, [mic.listening, mic.transcribing, mic.transcript, round]);
 
   function useCard(id: CardId) {
     if (used.includes(id)) return;
@@ -59,13 +130,62 @@ export function ArenaPage() {
     if (id === "hint") setNotice(currentIssue.hintDirection);
   }
 
-  function finishTurn() {
-    mic.stop();
+  async function finishTurn() {
+    const text = await mic.stop();
+    if (text) setTranscript(round, text);
+    const blob = mic.clipBlob();
+    if (blob && blob !== storedBlob.current) {
+      try {
+        await saveRecording({
+          authorName: userName,
+          debateId: takeGroup.current,
+          round,
+          issueId: currentIssue.id,
+          topic: currentIssue.topic,
+          topicKo: currentIssue.topicKo,
+          title: currentIssue.title,
+          stance: stance === "pro" ? "pro" : "con",
+          transcript: text,
+          durationSec: mic.clipDuration(),
+          published: false,
+          blob,
+        });
+        storedBlob.current = blob;
+        sessionStorage.setItem(TAKE_GROUP_KEY, takeGroup.current);
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : "녹음을 저장하지 못했습니다. 다시 넘어가면 저장을 재시도합니다.");
+        return;
+      }
+    }
     if (round < 3) setRound((round + 1) as RoundIndex);
     else navigate(paths.verdict);
   }
 
   const spoken = mic.transcript || transcripts[round];
+  const typingMine =
+    !mic.listening && !mic.transcribing && Boolean(mic.transcript) && mineTyped.length < mic.transcript.length;
+  const mineLine = mic.transcribing
+    ? "말한 내용을 글로 옮기는 중..."
+    : mic.listening
+      ? mic.transcript || `녹음 중 ${mic.elapsed}초. 영어로 말한 뒤 중지해 주세요.`
+      : mic.transcript
+        ? mineTyped
+        : mic.error
+          ? mic.error
+          : spoken || "대답하기를 누르고 영어로 말하면, 중지한 뒤 여기 받아 적힙니다.";
+  const speaking = Boolean(script) && typed.length < script.length;
+  const speakingMotion: PartnerMotion = round === 2 ? "disagree" : round === 3 ? "conclude" : "talk";
+  const motion: PartnerMotion = mic.listening
+    ? "listen"
+    : !script
+      ? "think"
+      : speaking
+        ? speakingMotion
+        : notice
+          ? "point"
+          : spoken
+            ? "cheer"
+            : "idle";
   const clock = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
   const cards: Array<{ id: CardId; icon: string; name: string; detail: string }> = [
     { id: "stat", icon: "📊", name: "주제 자료", detail: "통계와 근거" },
@@ -74,45 +194,43 @@ export function ArenaPage() {
   ];
 
   return (
-    <div className="stage-focus-container">
-      <div className="funnel-header">
-        <span className="funnel-step-badge">
-          {mode === "ai" ? "AI DEBATE ARENA" : "VS 1:1 LIVE ARENA"}
-        </span>
-        <span className={stance === "pro" ? "stance-live pro" : "stance-live con"}>
-          MY: {stance === "pro" ? "PRO (찬성)" : "CON (반대)"}
-        </span>
-      </div>
-
-      <div className="battle-round-indicator">
-        {currentIssue.rounds.map((item) => (
-          <button
-            key={item.index}
-            type="button"
-            className={`round-step ${item.index === round ? "current" : ""}`}
-            onClick={() => {
-              mic.stop();
-              setRound(item.index);
-            }}
-          >
-            R{item.index}. {item.title} ({item.seconds}s)
-          </button>
-        ))}
-      </div>
-
-      <div className="battle-timer">{clock}</div>
-
-      <div className="debate-dialogue-area">
-        <div className="bubble ai">
-          <b className="bubble-label pro">{aiRole}</b>
-          <p>
-            {typed}
-            {typed.length < aiScript.length ? <span className="type-cursor" /> : null}
-          </p>
+    <div className="stage-focus-container talk-stage">
+      <p className="talk-round">{round}라운드</p>
+      <div className="talk-head">
+        <PartnerMark id={partner.id} name={partner.name} color={partner.color} size={52} motion={motion} />
+        <div>
+          <strong>{partner.name}</strong>
+          <span>
+            {partner.rank} · {partner.level} · 내 입장 {mySide}
+          </span>
         </div>
-        <div className="bubble user">
-          <b className="bubble-label con">{myRole}</b>
-          <p>{spoken || "녹음을 시작하면 말한 영어가 이 자리에 바로 옮겨집니다."}</p>
+        <b className="talk-clock">{clock}</b>
+      </div>
+
+      <figure className="talk-actor">
+        <img src={partnerImage(partner.id, motion)} alt="" />
+      </figure>
+
+      <div className="talk-log" aria-live="polite">
+        <div className="talk-row partner">
+          <PartnerMark id={partner.id} name={partner.name} color={partner.color} size={36} motion={motion} />
+          <div className="talk-bubble">
+            <b>{partner.name}</b>
+            <p>
+              {typed || "말을 고르는 중..."}
+              {script && typed.length < script.length ? <span className="type-cursor" /> : null}
+            </p>
+          </div>
+        </div>
+        <div className="talk-row me">
+          <div className="talk-bubble mine">
+            <b>{userName || "나"}</b>
+            <p>
+              {mineLine}
+              {typingMine || (mic.listening && mic.transcript) ? <span className="type-cursor" /> : null}
+            </p>
+          </div>
+          <ProfileAvatar name={userName} src={avatarUrl} size={36} />
         </div>
       </div>
 
@@ -120,22 +238,28 @@ export function ArenaPage() {
         <button
           type="button"
           className={`rec-button ${mic.listening ? "live" : ""}`}
-          onClick={() => (mic.listening ? mic.stop() : void mic.start())}
+          disabled={mic.transcribing}
+          onClick={() => (mic.listening ? void mic.stop() : void mic.start())}
         >
-          {mic.listening ? "녹음 중지" : "녹음 시작"}
+          {mic.transcribing ? "글로 옮기는 중" : mic.listening ? "말하기 중지" : "대답하기"}
         </button>
         <div className="mic-waves" aria-hidden>
           {mic.levels.map((height, index) => (
             <span key={index} style={{ height }} />
           ))}
         </div>
-        <span className="rec-state">{mic.listening ? "마이크 듣는 중" : "대기"}</span>
+        <span className="rec-state">
+          {mic.transcribing ? "받아 적는 중" : mic.listening ? `녹음 ${mic.elapsed}초` : "대기"}
+        </span>
       </div>
       {mic.error ? <p className="rec-error">{mic.error}</p> : null}
-
+      {mic.clipUrl && !mic.listening && !mic.transcribing ? (
+        <div className="recorder-replay">
+          <AudioClip src={mic.clipUrl} label="방금 녹음 듣기" duration={formatClock(mic.clipSeconds)} labeled />
+        </div>
+      ) : null}
       {notice ? <div className="aid-panel">{notice}</div> : null}
 
-      <p className="card-caption">보유 전략 카드</p>
       <div className="strategy-cards-deck">
         {cards.map((card) => {
           const spent = used.includes(card.id);
@@ -155,8 +279,8 @@ export function ArenaPage() {
         })}
       </div>
 
-      <button type="button" className="btn-battle-hero" onClick={finishTurn}>
-        {round < 3 ? `R${round} 발언 완료 / 다음 라운드` : "발언 완료 / 채점 받기"}
+      <button type="button" className="btn-battle-hero" onClick={() => void finishTurn()} disabled={mic.transcribing}>
+        {round < 3 ? "다음 말로 넘어가기" : "대화 마치고 채점 받기"}
       </button>
     </div>
   );

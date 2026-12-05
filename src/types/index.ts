@@ -62,6 +62,7 @@ export interface FeedPost {
   agree: number;
   disagree: number;
   comments: number;
+  audioSrc?: string;
 }
 
 export interface RankRow {

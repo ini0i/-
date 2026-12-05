@@ -1,16 +1,45 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { AvatarPicker } from "../components/AvatarPicker";
+import { BlobAudio } from "../components/AudioClip";
 import { profile } from "../data/content";
+import { readDebateRecords, summarizeRecords } from "../lib/debateRecords";
+import { formatClock, listRecordings, type RecordingClip } from "../lib/recordingStore";
 import { useSession } from "../state/session";
 
 type MenuSection = "history" | "weakness" | "cards" | "settings";
 
 export function MePage() {
-  const { userName, userAge, level } = useSession();
+  const { userName, userAge, level, avatarUrl, setAvatar } = useSession();
   const [openSection, setOpenSection] = useState<MenuSection | null>("history");
   const [alerts, setAlerts] = useState(true);
   const [audioSfx, setAudioSfx] = useState(true);
+  const [clips, setClips] = useState<RecordingClip[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    void listRecordings()
+      .then((rows) => {
+        if (alive) setClips(rows);
+      })
+      .catch(() => {
+        if (alive) setClips([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const unlockedCount = profile.cards.filter((c) => c.unlocked).length;
+  const records = readDebateRecords();
+  const summary = summarizeRecords(records);
+  const latest = records[0];
+  const skillBars = summary.played
+    ? [
+        { label: "논리 (Logic)", value: summary.logic },
+        { label: "유창 (Fluency)", value: summary.fluency },
+        { label: "설득 (Persuasion)", value: summary.persuasion },
+      ]
+    : [];
 
   function toggle(section: MenuSection) {
     setOpenSection((prev) => (prev === section ? null : section));
@@ -23,7 +52,7 @@ export function MePage() {
 
       {/* 프로필 헤더 카드 */}
       <div className="profile-summary-box">
-        <div className="my-avatar-big">{userName.slice(0, 2).toUpperCase()}</div>
+        <AvatarPicker name={userName} src={avatarUrl} onChange={setAvatar} size={64} />
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: "19px", fontWeight: 800 }}>
             {userName} · {userAge}세 · {level}
@@ -33,14 +62,13 @@ export function MePage() {
           </div>
           <div className="user-record-badges">
             <span className="record-pill">
-              전적 {profile.played}전 {profile.wins}승 {profile.losses}패
+              전적 {summary.played}전 {summary.wins}승 {summary.losses}패
+              {summary.draws > 0 ? ` ${summary.draws}무` : ""}
             </span>
             <span className="record-pill" style={{ background: "var(--gold)" }}>
-              최고 {profile.bestScore.toFixed(1)}pt
+              최고 {summary.played ? `${summary.best}pt` : "—"}
             </span>
-            <span className="record-pill">
-              🔥 연승 스트릭 {profile.streakDays}일차
-            </span>
+            <span className="record-pill">🔥 연습 {summary.streak}일</span>
           </div>
         </div>
       </div>
@@ -68,29 +96,35 @@ export function MePage() {
             >
               <h3 style={{ fontSize: "15px", fontWeight: 800 }}>Speaking 5각 능력치</h3>
               <span style={{ fontSize: "12px", fontWeight: 800, color: "var(--crimson)" }}>
-                종합 역량 {profile.grade}
+                {summary.played ? `평균 ${Math.round((summary.logic + summary.fluency + summary.persuasion) / 3)}` : "기록 대기"}
               </span>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-              {profile.stats.map((stat) => (
-                <div key={stat.label}>
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      fontSize: "12.5px",
-                      fontWeight: 700,
-                      marginBottom: "6px",
-                    }}
-                  >
-                    <span>{stat.label}</span>
-                    <span>{stat.value}%</span>
+              {skillBars.length ? (
+                skillBars.map((stat) => (
+                  <div key={stat.label}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        fontSize: "12.5px",
+                        fontWeight: 700,
+                        marginBottom: "6px",
+                      }}
+                    >
+                      <span>{stat.label}</span>
+                      <span>{stat.value}%</span>
+                    </div>
+                    <div className="bar-wrap" style={{ margin: 0 }}>
+                      <div className="bar-fill" style={{ width: `${stat.value}%` }} />
+                    </div>
                   </div>
-                  <div className="bar-wrap" style={{ margin: 0 }}>
-                    <div className="bar-fill" style={{ width: `${stat.value}%` }} />
-                  </div>
-                </div>
-              ))}
+                ))
+              ) : (
+                <p style={{ margin: 0, fontSize: "13px", lineHeight: 1.5, color: "var(--ink-muted)" }}>
+                  배틀을 채점하면 논리, 유창, 설득 평균이 여기에 쌓입니다.
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -107,7 +141,7 @@ export function MePage() {
               >
                 <span>📜 Battle History (배틀 전적 기록)</span>
                 <div className="menu-item-right">
-                  <span>{profile.played}건</span>
+                  <span>{summary.played}건</span>
                   <span>{openSection === "history" ? "▼" : ">"}</span>
                 </div>
               </button>
@@ -122,32 +156,63 @@ export function MePage() {
                   }}
                 >
                   <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                    {profile.history.map((item) => (
-                      <div
-                        key={item.id}
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          background: "var(--bg-card)",
-                          padding: "10px 12px",
-                          borderRadius: "8px",
-                          border: "1px solid var(--border-ink)",
-                        }}
-                      >
-                        <div>
-                          <b>[{item.topicKo}]</b> {item.title}
-                        </div>
-                        <div
-                          style={{
-                            fontWeight: 800,
-                            color: item.result === "승리" ? "var(--pro-color)" : "var(--con-color)",
-                          }}
-                        >
-                          {item.result} {item.score}pt ({item.rp > 0 ? `+${item.rp}` : item.rp} RP)
-                        </div>
-                      </div>
-                    ))}
+                    {records.length ? (
+                      records.map((item) => {
+                        const spoken = item.lines.find(Boolean) || "";
+                        const when = new Date(item.savedAt).toLocaleString("ko-KR", {
+                          month: "numeric",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        });
+                        return (
+                          <div
+                            key={item.id}
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              gap: "12px",
+                              background: "var(--bg-card)",
+                              padding: "10px 12px",
+                              borderRadius: "8px",
+                              border: "1px solid var(--border-ink)",
+                            }}
+                          >
+                            <div>
+                              <b>[{item.topicKo}]</b> {item.title}
+                              <div style={{ marginTop: "4px", color: "var(--ink-muted)", fontSize: "12px" }}>
+                                {when} · {item.partnerName} · {spoken || "말한 내용 없음"}
+                              </div>
+                              {item.takeGroup ? (
+                                <HistoryAudio
+                                  clips={clips.filter((clip) => clip.debateId === item.takeGroup)}
+                                  note={item.tip || item.comment}
+                                />
+                              ) : null}
+                            </div>
+                            <div
+                              style={{
+                                flex: "0 0 auto",
+                                fontWeight: 800,
+                                color:
+                                  item.verdict === "승리"
+                                    ? "var(--pro-color)"
+                                    : item.verdict === "패배"
+                                      ? "var(--con-color)"
+                                      : "var(--ink-muted)",
+                              }}
+                            >
+                              {item.verdict} {item.score}pt
+                            </div>
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <p style={{ margin: 0, color: "var(--ink-muted)", lineHeight: 1.5 }}>
+                        아직 끝낸 연습이 없습니다. 배틀을 채점하면 여기에 남습니다.
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
@@ -188,7 +253,7 @@ export function MePage() {
                     <b style={{ color: "var(--crimson)", display: "block", marginBottom: "6px" }}>
                       AI 종합 취약점 진단:
                     </b>
-                    {profile.weakness}
+                    {latest ? latest.tip || latest.comment : "채점이 끝나면 최근 코멘트가 여기 남습니다."}
                   </div>
                 </div>
               )}
@@ -295,7 +360,7 @@ export function MePage() {
                         style={{
                           width: "18px",
                           height: "18px",
-                          accentColor: "var(--crimson)",
+                          accentColor: "var(--accent)",
                           cursor: "pointer",
                         }}
                       />
@@ -316,7 +381,7 @@ export function MePage() {
                         style={{
                           width: "18px",
                           height: "18px",
-                          accentColor: "var(--crimson)",
+                          accentColor: "var(--accent)",
                           cursor: "pointer",
                         }}
                       />
@@ -331,6 +396,24 @@ export function MePage() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function HistoryAudio({ clips, note }: { clips: RecordingClip[]; note: string }) {
+  const ordered = [...clips].sort((left, right) => (left.round ?? 9) - (right.round ?? 9));
+  if (!ordered.length && !note) return null;
+  return (
+    <div style={{ marginTop: "8px" }}>
+      {ordered.map((clip) => (
+        <div key={clip.id} className="verdict-clip">
+          <span>{clip.round ? `${clip.round}라운드` : "녹음"}</span>
+          <BlobAudio blob={clip.blob} label="다시 듣기" duration={formatClock(clip.durationSec)} />
+        </div>
+      ))}
+      {note ? (
+        <p style={{ margin: "6px 0 0", color: "var(--ink-muted)", fontSize: "12px", lineHeight: 1.45 }}>{note}</p>
+      ) : null}
     </div>
   );
 }

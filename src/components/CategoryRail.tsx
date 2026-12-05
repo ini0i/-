@@ -3,7 +3,7 @@ import { issues, topics } from "../data/content";
 export function CategoryRail({
   active,
   onChange,
-  showCounts = true,
+  showCounts = false,
 }: {
   active: string;
   onChange: (id: string) => void;

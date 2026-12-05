@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { BattleMode, LevelCode, RoundIndex, Stance, Weekday, ClashIssue } from "../types";
 import { defaultProfile, issues, issueById } from "../data/content";
+import { partnerById, partnerByLevel, type PartnerId } from "../data/partners";
 
 type SessionValue = {
   userName: string;
@@ -31,6 +32,10 @@ type SessionValue = {
   rollStance: () => void;
   transcripts: Record<RoundIndex, string>;
   setTranscript: (round: RoundIndex, text: string) => void;
+  avatarUrl: string;
+  setAvatar: (dataUrl: string) => void;
+  partnerId: PartnerId;
+  setPartner: (id: PartnerId) => void;
 };
 
 const SessionContext = createContext<SessionValue | null>(null);
@@ -93,6 +98,46 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     2: "",
     3: "",
   });
+  const [avatarUrl, setAvatarUrl] = useState(() => {
+    try {
+      return localStorage.getItem(`${STORAGE_KEY}_avatar`) || "";
+    } catch {
+      return "";
+    }
+  });
+
+  const setAvatar = useCallback((dataUrl: string) => {
+    setAvatarUrl(dataUrl);
+    try {
+      if (dataUrl) localStorage.setItem(`${STORAGE_KEY}_avatar`, dataUrl);
+      else localStorage.removeItem(`${STORAGE_KEY}_avatar`);
+    } catch {
+      setAvatarUrl("");
+      throw new Error("사진을 저장하지 못했습니다. 더 작은 이미지를 골라 주세요.");
+    }
+  }, []);
+
+  const [partnerId, setPartnerId] = useState<PartnerId>(() => {
+    try {
+      const saved = localStorage.getItem(`${STORAGE_KEY}_partner`);
+      if (saved) return partnerById(saved).id;
+    } catch {
+      // ignore
+    }
+    return partnerByLevel(level).id;
+  });
+
+  const setPartner = useCallback((id: PartnerId) => {
+    const partner = partnerById(id);
+    setPartnerId(partner.id);
+    setLevel(partner.level);
+    try {
+      localStorage.setItem(`${STORAGE_KEY}_partner`, partner.id);
+      localStorage.setItem(`${STORAGE_KEY}_level`, partner.level);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   // Sync to localStorage
   function saveProfile(name: string, age: number, newLevel: LevelCode) {
@@ -189,6 +234,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       rollStance,
       transcripts,
       setTranscript,
+      avatarUrl,
+      setAvatar,
+      partnerId,
+      setPartner,
     }),
     [
       userName,
@@ -203,6 +252,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       stance,
       stanceIssueId,
       transcripts,
+      avatarUrl,
+      setAvatar,
+      partnerId,
+      setPartner,
     ],
   );
 

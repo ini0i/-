@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CategoryRail } from "../components/CategoryRail";
+import { ProfileAvatar } from "../components/ProfileAvatar";
 import { SidebarFrame } from "../components/SidebarFrame";
 import { issues } from "../data/content";
 import { paths } from "../paths";
@@ -8,7 +9,7 @@ import { useSession } from "../state/session";
 
 export function HomePage() {
   const navigate = useNavigate();
-  const { userName, userAge, level, currentIssue, selectIssue } = useSession();
+  const { userName, userAge, level, currentIssue, selectIssue, avatarUrl } = useSession();
   const [topicFilter, setTopicFilter] = useState("all");
 
   const filteredIssues = issues.filter(
@@ -81,22 +82,7 @@ export function HomePage() {
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <div
-                style={{
-                  width: "42px",
-                  height: "42px",
-                  borderRadius: "50%",
-                  background: "var(--gold)",
-                  border: "1px solid var(--border-ink)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontWeight: 900,
-                  fontSize: "16px",
-                }}
-              >
-                {userName.slice(0, 2).toUpperCase()}
-              </div>
+              <ProfileAvatar name={userName} src={avatarUrl} size={42} />
               <div>
                 <div style={{ fontSize: "15px", fontWeight: 800 }}>
                   반갑습니다, <span style={{ color: "var(--crimson)" }}>{userName}</span>님! ({userAge}세)
