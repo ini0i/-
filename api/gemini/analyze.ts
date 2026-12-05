@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { handleAnalyze } from "../../server/geminiHttp";
+import { handleAnalyze } from "../../server/geminiHttp.js";
 
 export const config = {
   api: { bodyParser: false },

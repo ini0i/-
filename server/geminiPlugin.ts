@@ -1,5 +1,5 @@
 import type { Plugin } from "vite";
-import { handleAnalyze, handleLine, handleTranscribe } from "./geminiHttp";
+import { handleAnalyze, handleLine, handleTranscribe } from "./geminiHttp.ts";
 
 export function geminiAnalyzePlugin(root: string): Plugin {
   return {
